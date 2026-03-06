@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I/O System & Interrupt Handling Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #1e3a8a 50%, #1e293b 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .header-title h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .cpu-icon {
+            width: 48px;
+            height: 48px;
+            color: #60a5fa;
+        }
+
+        .subtitle {
+            color: #cbd5e1;
+            font-size: 1.125rem;
+        }
+
+        /* Info Banner */
+        .info-banner {
+            background: rgba(30, 58, 138, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        /* Quick Reference Cards */
+        .quick-reference {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ref-card {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3), rgba(15, 23, 42, 0.3));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .ref-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+            color: #60a5fa;
+        }
+
+        .ref-card-content {
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+
+        /* Tabs */
+        .tabs {
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-list {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-button {
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            padding: 0.75rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .tab-button:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .tab-button.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Panel */
+        .panel {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 2rem;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            color: #60a5fa;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #16a34a;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+        .btn-secondary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #475569;
+            color: #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Note Boxes */
+        .note-box {
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .note-box h3 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .note-box p, .note-box ol, .note-box ul {
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .note-box ol, .note-box ul {
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .note-box li {
+            margin-bottom: 0.5rem;
+        }
+
+        .note-purple {
+            background: rgba(88, 28, 135, 0.2);
+            border: 1px solid rgba(168, 85, 247, 0.2);
+        }
+
+        .note-purple h3 {
+            color: #c084fc;
+        }
+
+        .note-blue {
+            background: rgba(30, 58, 138, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .note-blue h3 {
+            color: #60a5fa;
+        }
+
+        /* Flow Simulator */
+        .flow-steps {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .flow-step {
+            text-align: center;
+            position: relative;
+        }
+
+        .flow-box {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            transition: all 0.5s;
+            position: relative;
+        }
+
+        .flow-box.active {
+            border-color: white;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+            transform: scale(1.1);
+        }
+
+        .flow-box.past {
+            background: #334155;
+            border-color: #475569;
+        }
+
+        .flow-icon {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 0.5rem;
+        }
+
+        .flow-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .flow-arrow {
+            position: absolute;
+            top: 50%;
+            right: -1rem;
+            transform: translateY(-50%);
+            color: #475569;
+            font-size: 1.5rem;
+        }
+
+        .flow-arrow.active {
+            color: #3b82f6;
+        }
+
+        /* Step by Step Grid */
+        .step-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .step-card {
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .step-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .step-list {
+            list-style: none;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .step-number {
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* Comparison Grid */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .comparison-box {
+            border: 2px solid;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+        }
+
+        .comparison-box h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Animation Container */
+        .animation-container {
+            position: relative;
+            height: 160px;
+            background: rgba(2, 6, 23, 0.5);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+
+        .cpu-icon-anim, .device-icon-anim {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 48px;
+            height: 48px;
+        }
+
+        .cpu-icon-anim {
+            left: 1rem;
+        }
+
+        .device-icon-anim {
+            right: 1rem;
+        }
+
+        @keyframes rotate {
+            from { transform: translateY(-50%) rotate(0deg); }
+            to { transform: translateY(-50%) rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translateY(-50%) scale(1); }
+            50% { transform: translateY(-50%) scale(1.2); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateY(-50%) scale(1); }
+            50% { transform: translateY(-50%) scale(0.9); }
+        }
+
+        .cpu-icon-anim.working {
+            animation: rotate 2s linear infinite;
+        }
+
+        .cpu-icon-anim.polling {
+            animation: shake 0.4s ease-in-out infinite;
+        }
+
+        .device-icon-anim.working {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .interrupt-signal {
+            position: absolute;
+            top: 50%;
+            right: 4rem;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            color: #facc15;
+            animation: moveLeft 1s ease-out forwards;
+        }
+
+        @keyframes moveLeft {
+            from {
+                right: 4rem;
+                opacity: 0;
+            }
+            to {
+                right: 5rem;
+                opacity: 1;
+            }
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #3b82f6, #8b5cf6);
+            transition: width 0.3s ease;
+        }
+
+        /* Status Box */
+        .status-box {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-narration {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(30, 58, 138, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            min-height: 60px;
+            margin-top: 1rem;
+        }
+
+        .status-narration.polling {
+            background: rgba(124, 45, 18, 0.3);
+            border-color: rgba(249, 115, 22, 0.3);
+        }
+
+        /* Timeline */
+        .timeline {
+            max-height: 500px;
+            overflow-y: auto;
+            position: relative;
+            padding-left: 5rem;
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 2rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #3b82f6, #8b5cf6, #ec4899);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2rem;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -3.5rem;
+            top: 0.5rem;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .timeline-dot.interrupt {
+            background: #eab308;
+            border-color: #fef08a;
+        }
+
+        .timeline-dot.polling {
+            background: #f97316;
+            border-color: #fed7aa;
+        }
+
+        .timeline-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-left: 4px solid;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.75rem;
+        }
+
+        .timeline-time {
+            color: #94a3b8;
+            font-family: monospace;
+        }
+
+        .timeline-badge {
+            padding: 0.125rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .timeline-type {
+            padding: 0.125rem 0.5rem;
+            background: #334155;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            text-transform: capitalize;
+        }
+
+        /* Flowchart */
+        .flowchart-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+        }
+
+        .flowchart-section {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+        }
+
+        .flowchart-section h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .flowchart-steps {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .flowchart-box {
+            background: #2563eb;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            min-width: 200px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .flowchart-box:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+        }
+
+        .flowchart-box.green {
+            background: #16a34a;
+        }
+
+        .flowchart-box.yellow {
+            background: #eab308;
+        }
+
+        .flowchart-box.purple {
+            background: #9333ea;
+        }
+
+        .flowchart-box.orange {
+            background: #f97316;
+        }
+
+        .flowchart-box.red {
+            background: #dc2626;
+        }
+
+        .flowchart-arrow {
+            color: #60a5fa;
+            font-size: 1.5rem;
+        }
+
+        .flowchart-decision {
+            background: #eab308;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 1.5rem;
+            min-width: 180px;
+            min-height: 180px;
+            text-align: center;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .flowchart-decision-content {
+            transform: rotate(-45deg);
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+        }
+
+        .table-header > div {
+            padding: 1rem;
+            font-weight: 600;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .table-row:nth-child(even) {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        .table-row:nth-child(odd) {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .table-cell {
+            padding: 1rem;
+            border-left: 1px solid #334155;
+        }
+
+        .table-cell:first-child {
+            border-left: none;
+            font-weight: 500;
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(to right, #eab308, #f97316);
+            transition: width 1s ease;
+        }
+
+        .score-fill.interrupt {
+            background: linear-gradient(to right, #facc15, #eab308);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            border-radius: 0.5rem;
+            padding: 1rem;
+            border: 1px solid;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #cbd5e1;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 2rem;
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        footer p {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        footer strong {
+            color: #cbd5e1;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Utilities */
+        .text-green { color: #22c55e; }
+        .text-blue { color: #60a5fa; }
+        .text-yellow { color: #facc15; }
+        .text-orange { color: #fb923c; }
+        .text-red { color: #ef4444; }
+        .text-purple { color: #c084fc; }
+
+        .bg-green { background: rgba(22, 163, 74, 0.2); border-color: rgba(34, 197, 94, 0.3); }
+        .bg-blue { background: rgba(30, 58, 138, 0.2); border-color: rgba(59, 130, 246, 0.3); }
+        .bg-yellow { background: rgba(133, 77, 14, 0.2); border-color: rgba(234, 179, 8, 0.3); }
+        .bg-orange { background: rgba(124, 45, 18, 0.2); border-color: rgba(249, 115, 22, 0.3); }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-title">
+                <svg class="cpu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+                <h1>I/O System & Interrupt Handling</h1>
+            </div>
+            <p class="subtitle">Interactive demonstration of how Operating Systems handle I/O requests</p>
+        </header>
+
+        <!-- Info Banner -->
+        <div class="info-banner">
+            <svg width="20" height="20" fill="none" stroke="#60a5fa" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+                <strong>Learning Objective:</strong> Understand the flow from Application to I/O Device,
+                and compare how Interrupt-driven vs Polling mechanisms handle I/O operations differently.
+            </div>
+        </div>
+
+        <!-- Quick Reference -->
+        <div class="quick-reference">
+            <div class="ref-card">
+                <h3>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    Key Terms
+                </h3>
+                <div class="ref-card-content">
+                    <div><strong>I/O:</strong> Input/Output operations between CPU and peripherals</div>
+                    <div><strong>ISR:</strong> Interrupt Service Routine - code that handles interrupts</div>
+                    <div><strong>DMA:</strong> Direct Memory Access - device access to memory without CPU</div>
+                </div>
+            </div>
+
+            <div class="ref-card">
+                <h3>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z"/>
+                    </svg>
+                    I/O Layers
+                </h3>
+                <div class="ref-card-content">
+                    <div>1. User Application</div>
+                    <div>2. System Call Interface</div>
+                    <div>3. Device Driver</div>
+                    <div>4. I/O Controller</div>
+                    <div>5. Physical Device</div>
+                </div>
+            </div>
+
+            <div class="ref-card">
+                <h3>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    When to Use
+                </h3>
+                <div class="ref-card-content">
+                    <div><strong>Interrupts:</strong> Slow I/O, multitasking, power efficiency</div>
+                    <div><strong>Polling:</strong> Fast I/O, real-time systems, simple devices</div>
+                </div>
+            </div>
+
+            <div class="ref-card">
+                <h3>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                    Pro Tips
+                </h3>
+                <div class="ref-card-content">
+                    <div>• ISRs should be fast and minimal</div>
+                    <div>• Use interrupt priorities wisely</div>
+                    <div>• Hybrid approaches combine both methods</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab-list">
+                <button class="tab-button active" onclick="switchTab('flow')">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                    </svg>
+                    I/O Flow
+                </button>
+                <button class="tab-button" onclick="switchTab('mechanisms')">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                    Mechanisms
+                </button>
+                <button class="tab-button" onclick="switchTab('flowchart')">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    Flowchart
+                </button>
+                <button class="tab-button" onclick="switchTab('timeline')">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Timeline
+                </button>
+                <button class="tab-button" onclick="switchTab('comparison')">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    Comparison
+                </button>
+            </div>
+
+            <!-- Tab Content: I/O Flow -->
+            <div id="tab-flow" class="tab-content active">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">I/O Request Flow Visualization</h2>
+                        <div>
+                            <button class="btn btn-primary" onclick="startFlowSimulation()" id="flowStartBtn">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                                Start Simulation
+                            </button>
+                            <button class="btn btn-outline" onclick="resetFlowSimulation()">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="note-box note-blue">
+                        <h3>📚 How it Works:</h3>
+                        <p>When an application needs to perform I/O (like reading a file), it doesn't directly access the hardware. Instead, it goes through multiple layers: System Call → Device Driver → Controller → Device. Once complete, the device sends an <strong>interrupt</strong> to notify the CPU.</p>
+                    </div>
+
+                    <div class="flow-steps" id="flowSteps">
+                        <!-- Flow steps will be generated by JavaScript -->
+                    </div>
+
+                    <div id="flowReturnPath" class="hidden" style="margin-top: 2rem;">
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 1rem;">
+                            <svg width="24" height="24" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24" style="color: #facc15;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <div style="flex: 1; height: 4px; background: linear-gradient(to left, #facc15, #22c55e); border-radius: 1rem;"></div>
+                            <span class="text-yellow" style="font-weight: 600;">Interrupt Signal Returns to CPU</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Mechanisms -->
+            <div id="tab-mechanisms" class="tab-content">
+                <div class="panel">
+                    <h2 class="panel-title" style="margin-bottom: 1.5rem;">Interrupt vs Polling Mechanisms</h2>
+
+                    <div class="note-box note-purple">
+                        <h3>🎯 Key Difference:</h3>
+                        <p style="margin-bottom: 0.5rem;"><strong>Interrupt:</strong> CPU sends the I/O request and continues doing other work. When the device finishes, it sends an interrupt signal to notify the CPU.</p>
+                        <p><strong>Polling:</strong> CPU repeatedly checks the device status to see if the operation is complete. The CPU wastes cycles continuously asking "Are you done yet?"</p>
+                    </div>
+
+                    <div class="step-grid">
+                        <div class="step-card bg-blue">
+                            <h3 class="text-blue">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                How Interrupt Works (Step-by-Step)
+                            </h3>
+                            <ol class="step-list">
+                                <li class="step-item">
+                                    <span class="step-number text-blue">1.</span>
+                                    <span>Application requests I/O operation (e.g., read file)</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">2.</span>
+                                    <span>CPU sends command to I/O device</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">3.</span>
+                                    <span><strong>CPU is FREE</strong> - works on other tasks!</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">4.</span>
+                                    <span>Device completes I/O operation independently</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">5.</span>
+                                    <span>Device sends <strong>interrupt signal</strong> ⚡ to CPU</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">6.</span>
+                                    <span>CPU immediately pauses current task and handles interrupt</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-blue">7.</span>
+                                    <span>Data transferred, CPU resumes previous work</span>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <div class="step-card bg-orange">
+                            <h3 class="text-orange">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                How Polling Works (Step-by-Step)
+                            </h3>
+                            <ol class="step-list">
+                                <li class="step-item">
+                                    <span class="step-number text-orange">1.</span>
+                                    <span>Application requests I/O operation (e.g., read file)</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">2.</span>
+                                    <span>CPU sends command to I/O device</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">3.</span>
+                                    <span><strong>CPU WAITS</strong> - enters polling loop</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">4.</span>
+                                    <span>CPU check #1: "Device ready?" → No ❌</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">5.</span>
+                                    <span>CPU check #2: "Device ready?" → No ❌</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">6.</span>
+                                    <span>CPU check #3, #4, #5... → No ❌❌❌ (wasted cycles!)</span>
+                                </li>
+                                <li class="step-item">
+                                    <span class="step-number text-orange">7.</span>
+                                    <span>CPU check #10: "Device ready?" → Yes! ✓ Finally!</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="comparison-grid">
+                        <!-- Interrupt Demo -->
+                        <div class="comparison-box" style="border-color: #3b82f6; background: linear-gradient(135deg, rgba(30, 58, 138, 0.3), rgba(15, 23, 42, 0.3));">
+                            <h3 class="text-blue">
+                                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                Interrupt-Driven I/O
+                                <button class="btn btn-secondary" onclick="startInterruptDemo()" id="intStartBtn" style="margin-left: auto; font-size: 0.75rem; padding: 0.375rem 0.75rem;">
+                                    Start
+                                </button>
+                            </h3>
+
+                            <div class="status-box">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="intCpuIcon">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                    </svg>
+                                    <span style="font-weight: 600;">CPU Status:</span>
+                                    <span id="intCpuStatus" class="text-green">Working on other tasks ✓</span>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">CPU checks: <span id="intChecks">0</span> (Only when interrupted!)</div>
+                            </div>
+
+                            <div style="margin-bottom: 1rem;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                    <svg width="20" height="20" fill="none" stroke="#60a5fa" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                                    </svg>
+                                    <span style="font-weight: 600;">Device Status:</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="intProgress" style="width: 0%"></div>
+                                </div>
+                                <div style="font-size: 0.875rem; color: #cbd5e1; margin-top: 0.25rem;">I/O Operation: <span id="intProgressText">0</span>%</div>
+                            </div>
+
+                            <div class="animation-container" id="intAnimation">
+                                <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #64748b; font-size: 0.875rem;">Click Start to begin</div>
+                            </div>
+
+                            <div class="status-narration">
+                                <svg width="16" height="16" fill="none" stroke="#60a5fa" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                                </svg>
+                                <p style="font-size: 0.875rem;" id="intStatus">Ready to start</p>
+                            </div>
+
+                            <div class="note-box bg-green" style="margin-top: 1rem; margin-bottom: 0;">
+                                <div style="font-size: 0.875rem; font-weight: 600; color: #22c55e; margin-bottom: 0.25rem;">✓ Advantages:</div>
+                                <ul style="font-size: 0.75rem; color: #cbd5e1; margin-left: 1rem;">
+                                    <li>CPU can do other work while waiting</li>
+                                    <li>Efficient use of CPU time</li>
+                                    <li>Immediate response when I/O completes</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Polling Demo -->
+                        <div class="comparison-box" style="border-color: #f97316; background: linear-gradient(135deg, rgba(124, 45, 18, 0.3), rgba(15, 23, 42, 0.3));">
+                            <h3 class="text-orange">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                Polling I/O
+                                <button class="btn" onclick="startPollingDemo()" id="pollStartBtn" style="margin-left: auto; font-size: 0.75rem; padding: 0.375rem 0.75rem; background: #f97316; color: white;">
+                                    Start
+                                </button>
+                            </h3>
+
+                            <div class="status-box">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="pollCpuIcon">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                    </svg>
+                                    <span style="font-weight: 600;">CPU Status:</span>
+                                    <span id="pollCpuStatus" class="text-green">Idle</span>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">CPU checks: <span id="pollChecks">0</span> (Wasted CPU cycles!)</div>
+                            </div>
+
+                            <div style="margin-bottom: 1rem;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                    <svg width="20" height="20" fill="none" stroke="#fb923c" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                                    </svg>
+                                    <span style="font-weight: 600;">Device Status:</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="pollProgress" style="width: 0%"></div>
+                                </div>
+                                <div style="font-size: 0.875rem; color: #cbd5e1; margin-top: 0.25rem;">I/O Operation: <span id="pollProgressText">0</span>%</div>
+                            </div>
+
+                            <div class="animation-container" id="pollAnimation">
+                                <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #64748b; font-size: 0.875rem;">Click Start to begin</div>
+                            </div>
+
+                            <div class="status-narration polling">
+                                <svg width="16" height="16" fill="none" stroke="#fb923c" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                                </svg>
+                                <p style="font-size: 0.875rem;" id="pollStatus">Ready to start</p>
+                            </div>
+
+                            <div class="note-box" style="margin-top: 1rem; margin-bottom: 0; background: rgba(220, 38, 38, 0.2); border-color: rgba(239, 68, 68, 0.2);">
+                                <div style="font-size: 0.875rem; font-weight: 600; color: #ef4444; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.25rem;">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    </svg>
+                                    Disadvantages:
+                                </div>
+                                <ul style="font-size: 0.75rem; color: #cbd5e1; margin-left: 1rem;">
+                                    <li>CPU wastes time constantly checking</li>
+                                    <li>Cannot do other work efficiently</li>
+                                    <li>Higher power consumption</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button class="btn btn-outline" onclick="resetMechanisms()">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Reset Both
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Flowchart -->
+            <div id="tab-flowchart" class="tab-content">
+                <div class="panel">
+                    <h2 class="panel-title" style="margin-bottom: 1.5rem;">Interrupt Handling Flowchart</h2>
+
+                    <div class="note-box" style="background: rgba(22, 163, 74, 0.2); border-color: rgba(34, 197, 94, 0.2);">
+                        <h3 style="color: #22c55e;">📖 How to Read This Flowchart:</h3>
+                        <p>This flowchart shows the complete interrupt handling process from start to finish. Hover over each box to highlight it.</p>
+                    </div>
+
+                    <div class="flowchart-grid">
+                        <div class="flowchart-section">
+                            <h3 class="text-yellow">
+                                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                Interrupt Request Flow
+                            </h3>
+                            <div class="flowchart-steps">
+                                <div class="flowchart-box green">
+                                    <strong>START</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">I/O Request Initiated</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>System Call</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Application calls read()/write()</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box purple">
+                                    <strong>Device Driver</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Translate to device commands</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box orange">
+                                    <strong>I/O Controller</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Send command to device</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>CPU Released</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">CPU does other work</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box red">
+                                    <strong>Device Busy</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Device performs I/O operation</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box yellow">
+                                    <strong>Device Complete</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">⚡ Raises interrupt signal</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box green">
+                                    <strong>✓ Complete</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Data returned to application</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flowchart-section">
+                            <h3 class="text-yellow">
+                                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                Interrupt Handler Detail
+                            </h3>
+                            <div class="flowchart-steps">
+                                <div class="flowchart-box yellow">
+                                    <strong>⚡ Interrupt Signal</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Hardware interrupt arrives</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>Save Context</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Save CPU registers & state</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-decision">
+                                    <div class="flowchart-decision-content">
+                                        <strong>Check Priority?</strong>
+                                    </div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>Execute ISR</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Interrupt Service Routine</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box purple">
+                                    <strong>Handle Interrupt</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Process I/O data</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>Acknowledge</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Send ACK to device</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box">
+                                    <strong>Restore Context</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Restore CPU state</div>
+                                </div>
+                                <div class="flowchart-arrow">↓</div>
+                                <div class="flowchart-box green">
+                                    <strong>✓ Resume</strong>
+                                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Return to interrupted task</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Timeline -->
+            <div id="tab-timeline" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Event Timeline</h2>
+                        <button class="btn btn-outline" onclick="clearTimeline()">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            Clear Timeline
+                        </button>
+                    </div>
+
+                    <div class="note-box note-blue">
+                        <h3>🕐 Timeline Explanation:</h3>
+                        <p>This timeline shows all I/O events as they occur in real-time. Watch how interrupt-driven I/O generates fewer events compared to polling, which repeatedly checks device status.</p>
+                    </div>
+
+                    <div class="stats-grid" id="timelineStats">
+                        <div class="stat-card bg-blue">
+                            <div class="stat-value text-blue" id="totalEvents">0</div>
+                            <div class="stat-label">Total Events</div>
+                        </div>
+                        <div class="stat-card bg-yellow">
+                            <div class="stat-value text-yellow">
+                                <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                <span id="interruptEvents">0</span>
+                            </div>
+                            <div class="stat-label">Interrupt Events</div>
+                        </div>
+                        <div class="stat-card bg-orange">
+                            <div class="stat-value text-orange">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                <span id="pollingEvents">0</span>
+                            </div>
+                            <div class="stat-label">Polling Events</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline" id="timelineContainer">
+                        <div class="timeline-line"></div>
+                        <div id="timelineEvents" style="text-align: center; color: #64748b; padding: 4rem 0;">
+                            <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="opacity: 0.5; margin: 0 auto 1rem;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p style="font-size: 1.125rem; margin-bottom: 0.5rem;">No events yet</p>
+                            <p style="font-size: 0.875rem;">Run a simulation from the I/O Flow or Mechanisms tab to see events here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Comparison -->
+            <div id="tab-comparison" class="tab-content">
+                <div class="panel">
+                    <h2 class="panel-title" style="margin-bottom: 1.5rem;">Detailed Comparison: Interrupt vs Polling</h2>
+
+                    <div class="note-box" style="background: rgba(88, 28, 135, 0.2); border-color: rgba(139, 92, 246, 0.2);">
+                        <h3 style="color: #a78bfa;">📊 Understanding the Trade-offs:</h3>
+                        <p>Neither approach is universally better - the choice depends on the specific use case. Interrupt-driven I/O excels for slow devices and multitasking systems, while polling works well for fast devices where predictability is crucial.</p>
+                    </div>
+
+                    <div class="comparison-table">
+                        <div class="table-header">
+                            <div>Aspect</div>
+                            <div class="text-yellow">⚡ Interrupt-Driven</div>
+                            <div class="text-orange">🔍 Polling</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">CPU Efficiency</div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Very High - CPU free during I/O</div>
+                                <div class="score-bar">
+                                    <div class="score-fill interrupt" style="width: 95%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 95/100</div>
+                            </div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Low - CPU busy checking</div>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 30%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 30/100</div>
+                            </div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Response Time</div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Immediate when device ready</div>
+                                <div class="score-bar">
+                                    <div class="score-fill interrupt" style="width: 90%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 90/100</div>
+                            </div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Depends on polling frequency</div>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 60%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 60/100</div>
+                            </div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Power Consumption</div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Low - CPU can sleep</div>
+                                <div class="score-bar">
+                                    <div class="score-fill interrupt" style="width: 85%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 85/100</div>
+                            </div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">High - constant checking</div>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 40%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 40/100</div>
+                            </div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Implementation Complexity</div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Complex - needs ISR, vectors</div>
+                                <div class="score-bar">
+                                    <div class="score-fill interrupt" style="width: 40%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 40/100</div>
+                            </div>
+                            <div class="table-cell">
+                                <div style="font-size: 0.875rem; margin-bottom: 0.5rem;">Simple - easy loop</div>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 90%"></div>
+                                </div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Score: 90/100</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="note-box note-blue" style="margin-top: 1.5rem;">
+                        <h3>🎓 Summary:</h3>
+                        <p><strong>Interrupt-driven I/O</strong> is the modern standard for general-purpose computing because it maximizes CPU efficiency and enables true multitasking. <strong>Polling</strong> still has its place in specialized scenarios requiring predictable timing or handling extremely fast devices where interrupt overhead would be problematic. Many systems use a hybrid approach, combining both techniques based on the specific requirements of each I/O operation.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p style="margin-bottom: 0.5rem;">
+                <strong>PBL 5: I/O System & Interrupt Handling Demo Model</strong>
+            </p>
+            <p>
+                This interactive model demonstrates fundamental concepts in Operating Systems: 
+                how applications communicate with I/O devices through system calls, device drivers, and controllers, 
+                and how the OS efficiently manages I/O operations using interrupt-driven and polling mechanisms.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Global state
+        let events = [];
+        let flowInterval = null;
+        let interruptInterval = null;
+        let pollingInterval = null;
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById('tab-' + tabName).classList.add('active');
+            event.target.closest('.tab-button').classList.add('active');
+        }
+
+        // Flow Simulation
+        function createFlowSteps() {
+            const steps = [
+                { id: 'application', label: 'Application', color: '#22c55e' },
+                { id: 'syscall', label: 'System Call', color: '#3b82f6' },
+                { id: 'driver', label: 'Device Driver', color: '#9333ea' },
+                { id: 'controller', label: 'Controller', color: '#f97316' },
+                { id: 'device', label: 'I/O Device', color: '#ef4444' },
+                { id: 'interrupt', label: 'Interrupt', color: '#eab308' },
+            ];
+
+            const container = document.getElementById('flowSteps');
+            container.innerHTML = '';
+
+            steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'flow-step';
+                stepDiv.innerHTML = `
+                    <div class="flow-box" id="flow-${step.id}">
+                        <div class="flow-label">${step.label}</div>
+                    </div>
+                    ${index < steps.length - 1 ? '<div class="flow-arrow" id="arrow-' + index + '">→</div>' : ''}
+                `;
+                container.appendChild(stepDiv);
+            });
+        }
+
+        async function startFlowSimulation() {
+            const btn = document.getElementById('flowStartBtn');
+            btn.disabled = true;
+
+            const steps = ['application', 'syscall', 'driver', 'controller', 'device', 'interrupt'];
+            
+            // Reset all
+            document.querySelectorAll('.flow-box').forEach(box => {
+                box.classList.remove('active', 'past');
+            });
+            document.getElementById('flowReturnPath').classList.add('hidden');
+
+            for (let i = 0; i < steps.length; i++) {
+                const step = steps[i];
+                const box = document.getElementById('flow-' + step);
+                
+                box.classList.add('active');
+                if (i > 0) {
+                    document.getElementById('arrow-' + (i-1)).classList.add('active');
+                }
+
+                // Add event
+                addEvent('interrupt', step, getStepMessage(step));
+
+                await sleep(1200);
+
+                box.classList.remove('active');
+                box.classList.add('past');
+            }
+
+            // Show return path
+            document.getElementById('flowReturnPath').classList.remove('hidden');
+            addEvent('interrupt', 'complete', 'Data returned to application');
+
+            await sleep(2000);
+            btn.disabled = false;
+        }
+
+        function getStepMessage(step) {
+            const messages = {
+                application: 'Application initiates read() system call',
+                syscall: 'Kernel processes system call and routes to driver',
+                driver: 'Device driver prepares I/O command',
+                controller: 'Controller sends command to device',
+                device: 'Device performs I/O operation (reading data)',
+                interrupt: 'Device raises interrupt - operation complete!'
+            };
+            return messages[step] || '';
+        }
+
+        function resetFlowSimulation() {
+            document.querySelectorAll('.flow-box').forEach(box => {
+                box.classList.remove('active', 'past');
+            });
+            document.querySelectorAll('.flow-arrow').forEach(arrow => {
+                arrow.classList.remove('active');
+            });
+            document.getElementById('flowReturnPath').classList.add('hidden');
+            document.getElementById('flowStartBtn').disabled = false;
+        }
+
+        // Interrupt Demonstration
+        async function startInterruptDemo() {
+            if (interruptInterval) return;
+
+            const btn = document.getElementById('intStartBtn');
+            btn.disabled = true;
+
+            document.getElementById('intProgress').style.width = '0%';
+            document.getElementById('intProgressText').textContent = '0';
+            document.getElementById('intChecks').textContent = '0';
+            document.getElementById('intStatus').textContent = 'CPU sends I/O request to device and continues other work';
+            
+            const cpuIcon = document.getElementById('intCpuIcon');
+            const animation = document.getElementById('intAnimation');
+            animation.innerHTML = `
+                <svg class="cpu-icon-anim working" fill="none" stroke="#22c55e" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+                <svg class="device-icon-anim working" fill="none" stroke="#60a5fa" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                </svg>
+            `;
+
+            cpuIcon.style.color = '#22c55e';
+            document.getElementById('intCpuStatus').textContent = 'Working on other tasks ✓';
+            document.getElementById('intCpuStatus').className = 'text-green';
+
+            addEvent('interrupt', 'request', '[INTERRUPT] CPU sends I/O request to device and continues other work');
+
+            let progress = 0;
+            interruptInterval = setInterval(() => {
+                progress += 10;
+                document.getElementById('intProgress').style.width = progress + '%';
+                document.getElementById('intProgressText').textContent = progress;
+
+                if (progress === 30) {
+                    document.getElementById('intStatus').textContent = 'CPU is free! Working on other tasks while device is busy...';
+                } else if (progress === 60) {
+                    document.getElementById('intStatus').textContent = 'Device still working... CPU continues doing useful work!';
+                } else if (progress >= 100) {
+                    clearInterval(interruptInterval);
+                    interruptInterval = null;
+
+                    cpuIcon.style.color = '#ef4444';
+                    document.getElementById('intCpuStatus').textContent = 'Handling interrupt';
+                    document.getElementById('intCpuStatus').className = 'text-red';
+                    document.getElementById('intStatus').textContent = '⚡ INTERRUPT! Device sends signal. CPU immediately handles it.';
+
+                    // Show interrupt signal
+                    animation.innerHTML += `
+                        <svg class="interrupt-signal" fill="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    `;
+
+                    addEvent('interrupt', 'interrupt', '[INTERRUPT] Device sends interrupt signal - I/O complete! CPU handles it immediately.');
+
+                    setTimeout(() => {
+                        cpuIcon.style.color = '#22c55e';
+                        document.getElementById('intCpuStatus').textContent = 'Working on other tasks ✓';
+                        document.getElementById('intCpuStatus').className = 'text-green';
+                        document.getElementById('intStatus').textContent = 'Complete! CPU only interrupted once.';
+                        btn.disabled = false;
+                    }, 2000);
+                }
+            }, 400);
+        }
+
+        // Polling Demonstration
+        async function startPollingDemo() {
+            if (pollingInterval) return;
+
+            const btn = document.getElementById('pollStartBtn');
+            btn.disabled = true;
+
+            document.getElementById('pollProgress').style.width = '0%';
+            document.getElementById('pollProgressText').textContent = '0';
+            document.getElementById('pollChecks').textContent = '0';
+            document.getElementById('pollStatus').textContent = 'CPU sends I/O request and starts checking device status repeatedly';
+            
+            const cpuIcon = document.getElementById('pollCpuIcon');
+            const animation = document.getElementById('pollAnimation');
+            animation.innerHTML = `
+                <svg class="cpu-icon-anim polling" fill="none" stroke="#fb923c" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+                <svg class="device-icon-anim working" fill="none" stroke="#fb923c" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                </svg>
+                <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; color: #fb923c; animation: pulse 0.4s ease-in-out infinite;">?</div>
+            `;
+
+            cpuIcon.style.color = '#fb923c';
+            document.getElementById('pollCpuStatus').textContent = 'Busy polling device';
+            document.getElementById('pollCpuStatus').className = 'text-orange';
+
+            addEvent('polling', 'request', '[POLLING] CPU sends I/O request and starts checking device status repeatedly');
+
+            let progress = 0;
+            let checks = 0;
+            pollingInterval = setInterval(() => {
+                checks++;
+                document.getElementById('pollChecks').textContent = checks;
+                
+                const status = progress < 100 ? 'NO! Still busy...' : 'YES! Finally done.';
+                document.getElementById('pollStatus').textContent = `CPU Check #${checks}: "Is device ready yet?" - ${status}`;
+
+                addEvent('polling', 'device', `[POLLING] CPU check #${checks}: Is device ready? ${progress < 100 ? 'No, still busy...' : 'Yes!'}`);
+
+                progress += 10;
+                document.getElementById('pollProgress').style.width = progress + '%';
+                document.getElementById('pollProgressText').textContent = progress;
+
+                if (progress >= 100) {
+                    clearInterval(pollingInterval);
+                    pollingInterval = null;
+
+                    document.getElementById('pollStatus').textContent = `Complete after ${checks} wasted CPU checks!`;
+                    addEvent('polling', 'complete', `[POLLING] I/O complete after ${checks} CPU checks. CPU can now process data.`);
+
+                    setTimeout(() => {
+                        cpuIcon.style.color = '#22c55e';
+                        document.getElementById('pollCpuStatus').textContent = 'Idle';
+                        document.getElementById('pollCpuStatus').className = 'text-green';
+                        document.getElementById('pollStatus').textContent = 'Done. Notice how many times CPU had to check!';
+                        btn.disabled = false;
+                    }, 2000);
+                }
+            }, 400);
+        }
+
+        function resetMechanisms() {
+            if (interruptInterval) {
+                clearInterval(interruptInterval);
+                interruptInterval = null;
+            }
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+
+            document.getElementById('intProgress').style.width = '0%';
+            document.getElementById('intProgressText').textContent = '0';
+            document.getElementById('intChecks').textContent = '0';
+            document.getElementById('intStatus').textContent = 'Ready to start';
+            document.getElementById('intCpuStatus').textContent = 'Working on other tasks ✓';
+            document.getElementById('intCpuStatus').className = 'text-green';
+            document.getElementById('intCpuIcon').style.color = '#22c55e';
+            document.getElementById('intAnimation').innerHTML = '<div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #64748b; font-size: 0.875rem;">Click Start to begin</div>';
+            document.getElementById('intStartBtn').disabled = false;
+
+            document.getElementById('pollProgress').style.width = '0%';
+            document.getElementById('pollProgressText').textContent = '0';
+            document.getElementById('pollChecks').textContent = '0';
+            document.getElementById('pollStatus').textContent = 'Ready to start';
+            document.getElementById('pollCpuStatus').textContent = 'Idle';
+            document.getElementById('pollCpuStatus').className = 'text-green';
+            document.getElementById('pollCpuIcon').style.color = '#22c55e';
+            document.getElementById('pollAnimation').innerHTML = '<div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #64748b; font-size: 0.875rem;">Click Start to begin</div>';
+            document.getElementById('pollStartBtn').disabled = false;
+        }
+
+        // Event Timeline
+        function addEvent(method, type, message) {
+            const event = {
+                id: Date.now() + Math.random(),
+                timestamp: Date.now(),
+                method: method,
+                type: type,
+                message: message
+            };
+            events.push(event);
+            updateTimeline();
+        }
+
+        function updateTimeline() {
+            const container = document.getElementById('timelineEvents');
+            
+            if (events.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: #64748b; padding: 4rem 0;">
+                        <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="opacity: 0.5; margin: 0 auto 1rem;">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <p style="font-size: 1.125rem; margin-bottom: 0.5rem;">No events yet</p>
+                        <p style="font-size: 0.875rem;">Run a simulation from the I/O Flow or Mechanisms tab to see events here</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = events.map(event => {
+                    const time = new Date(event.timestamp).toLocaleTimeString('en-US', {
+                        hour12: false,
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        fractionalSecondDigits: 3
+                    });
+
+                    const colors = {
+                        request: '#22c55e',
+                        syscall: '#3b82f6',
+                        driver: '#9333ea',
+                        controller: '#f97316',
+                        device: '#ef4444',
+                        interrupt: '#eab308',
+                        complete: '#10b981'
+                    };
+
+                    return `
+                        <div class="timeline-item">
+                            <div class="timeline-dot ${event.method}" style="background: ${event.method === 'interrupt' ? '#eab308' : '#f97316'};">
+                                ${event.method === 'interrupt' ? '⚡' : '🔍'}
+                            </div>
+                            <div class="timeline-card" style="border-color: ${colors[event.type] || '#3b82f6'};">
+                                <div class="timeline-header">
+                                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                        <span class="timeline-time">${time}</span>
+                                        <span class="timeline-badge" style="background: ${event.method === 'interrupt' ? 'rgba(234, 179, 8, 0.2)' : 'rgba(249, 115, 22, 0.2)'}; color: ${event.method === 'interrupt' ? '#fef08a' : '#fed7aa'};">
+                                            ${event.method.toUpperCase()}
+                                        </span>
+                                    </div>
+                                    <span class="timeline-type">${event.type}</span>
+                                </div>
+                                <p style="font-size: 0.875rem; color: #e2e8f0;">${event.message}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Update stats
+            const interruptCount = events.filter(e => e.method === 'interrupt').length;
+            const pollingCount = events.filter(e => e.method === 'polling').length;
+            
+            document.getElementById('totalEvents').textContent = events.length;
+            document.getElementById('interruptEvents').textContent = interruptCount;
+            document.getElementById('pollingEvents').textContent = pollingCount;
+        }
+
+        function clearTimeline() {
+            events = [];
+            updateTimeline();
+        }
+
+        // Utility function
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize
+        window.onload = function() {
+            createFlowSteps();
+            updateTimeline();
+        };
+    </script>
+</body>
+</html>
